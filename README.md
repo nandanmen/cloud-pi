@@ -12,6 +12,14 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
+Vite serves the Worker locally through Cloudflare's workerd integration. To
+exercise the production build before deploying, run:
+
+```sh
+npm run build
+npm run preview
+```
+
 For production, configure the API token and deploy:
 
 ```sh
