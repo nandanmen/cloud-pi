@@ -4,5 +4,6 @@ node_modules/
 .flue-vite.wrangler.jsonc
 dist/
 worker-configuration.d.ts
+!apps/frontend/worker-configuration.d.ts
 .dev.vars
 dev.vars

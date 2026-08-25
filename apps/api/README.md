@@ -38,7 +38,7 @@ All `/v1/agents/...` routes require `Authorization: Bearer <API_AUTH_TOKEN>`.
 Submit a message to the durable agent conversation `demo`:
 
 ```sh
-curl -X POST http://localhost:5173/v1/agents/cloud-pi/demo \
+curl -X POST http://localhost:8787/v1/agents/cloud-pi/demo \
   -H "Authorization: Bearer $API_AUTH_TOKEN" \
   -H 'content-type: application/json' \
   -d '{"kind":"user","body":"Create a README describing this workspace."}'
@@ -47,7 +47,7 @@ curl -X POST http://localhost:5173/v1/agents/cloud-pi/demo \
 Flue returns `202` once work is durably admitted. Read the persisted conversation with:
 
 ```sh
-curl 'http://localhost:5173/v1/agents/cloud-pi/demo?view=history' \
+curl 'http://localhost:8787/v1/agents/cloud-pi/demo?view=history' \
   -H "Authorization: Bearer $API_AUTH_TOKEN"
 ```
 

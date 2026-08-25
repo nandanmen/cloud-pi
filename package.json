@@ -3,12 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @cloud-pi/api run dev",
-    "build": "pnpm --filter @cloud-pi/api run build",
+    "dev": "pnpm --parallel --filter @cloud-pi/api --filter @cloud-pi/frontend run dev",
+    "dev:api": "pnpm --filter @cloud-pi/api run dev",
+    "dev:frontend": "pnpm --filter @cloud-pi/frontend run dev",
+    "build": "pnpm --filter './apps/*' run build",
     "preview": "pnpm --filter @cloud-pi/api run preview",
-    "deploy": "pnpm --filter @cloud-pi/api run deploy",
-    "typecheck": "pnpm --filter @cloud-pi/api run typecheck",
-    "cf-typegen": "pnpm --filter @cloud-pi/api run cf-typegen"
+    "preview:frontend": "pnpm --filter @cloud-pi/frontend run preview",
+    "deploy": "pnpm run deploy:api && pnpm run deploy:frontend",
+    "deploy:api": "pnpm --filter @cloud-pi/api run deploy",
+    "deploy:frontend": "pnpm --filter @cloud-pi/frontend run deploy",
+    "typecheck": "pnpm --filter './apps/*' run typecheck",
+    "cf-typegen": "pnpm --filter './apps/*' run cf-typegen"
   },
   "packageManager": "pnpm@10.22.0+sha512.bf049efe995b28f527fd2b41ae0474ce29186f7edcb3bf545087bd61fbbebb2bf75362d1307fda09c2d288e1e499787ac12d4fcb617a974718a6051f2eee741c"
 }
