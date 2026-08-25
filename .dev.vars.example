@@ -1,0 +1,4 @@
+# Local-only secrets. Copy to .dev.vars; never commit the copy.
+# Choose a long, random value for API_AUTH_TOKEN.
+API_AUTH_TOKEN="replace-with-a-long-random-token"
+# No model API key is required: Flue uses Workers AI through Cloudflare AI Gateway.

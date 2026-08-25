@@ -1,0 +1,27 @@
+{
+  "name": "cloud-pi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@cloudflare/vite-plugin": "^1.0.0",
+    "@flue/runtime": "^2.0.0",
+    "@flue/vite": "^2.0.0",
+    "hono": "^4.0.0",
+    "just-bash": "^3.1.0",
+    "vite": "^8.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260801.1",
+    "@flue/cli": "^2.0.0",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.107.1"
+  }
+}
