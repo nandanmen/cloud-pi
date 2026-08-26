@@ -2,7 +2,7 @@
 
 A React Router 8 application deployed on Cloudflare Workers. It uses `@flue/react` for live conversations and the Cloudflare Vite plugin for local development, builds, and preview.
 
-The frontend Worker reaches the `cloud-pi` API Worker through the `API` service binding configured in `wrangler.jsonc`. Browser requests stay same-origin, while the API bearer token entered in the UI is forwarded to the API and stored only in browser session storage.
+The frontend Worker reaches the `cloud-pi` API Worker through the `API` service binding configured in `wrangler.jsonc`. Browser requests stay same-origin, while the API bearer token entered in the UI is forwarded to the API and stored only in browser session storage. After connecting that token, sign in with ChatGPT to attach a Codex subscription; OAuth tokens stay in the API Durable Object.
 
 ## Development
 
@@ -21,7 +21,7 @@ To run only the frontend:
 pnpm dev:frontend
 ```
 
-The API must be running in another terminal for its service binding to connect.
+The API must be running in another terminal for its service binding to connect. After entering the API token, the UI starts OpenAI's device-code login so Cloud Pi can use your Codex subscription.
 
 ## Cloudflare deployment
 
