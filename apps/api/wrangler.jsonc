@@ -3,7 +3,6 @@
   "name": "cloud-pi",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
-  "ai": { "binding": "AI" },
   "durable_objects": {
     "bindings": [{ "name": "CODEX_AUTH", "class_name": "CodexAuth" }]
   },
