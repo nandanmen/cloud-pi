@@ -29,11 +29,22 @@ pnpm --dir apps/api exec wrangler secret put API_AUTH_TOKEN
 pnpm deploy
 ```
 
-The agent uses `cloudflare/@cf/moonshotai/kimi-k2.6`. Flue sends this Workers AI model through Cloudflare AI Gateway automatically, so model authorization and billing follow your Cloudflare account rather than a separate provider API key.
+The agent uses `openai-codex/gpt-5.5` through your ChatGPT Codex subscription. Sign in from the Cloud Pi UI (or call `POST /v1/codex/login`) using OpenAI's device-code flow. Access and refresh tokens stay in the `CodexAuth` Durable Object; they are refreshed under that object's lock and never returned to the browser.
+
+Device-code login must be enabled in ChatGPT security settings (or workspace permissions). OpenAI API keys are not used for model calls.
 
 ## API
 
-All `/v1/agents/...` routes require `Authorization: Bearer <API_AUTH_TOKEN>`.
+All `/v1/agents/...` and `/v1/codex/...` routes require `Authorization: Bearer <API_AUTH_TOKEN>`.
+
+Start a ChatGPT device-code login:
+
+```sh
+curl -X POST http://localhost:8787/v1/codex/login \
+  -H "Authorization: Bearer $API_AUTH_TOKEN"
+```
+
+Open the returned `verificationUri`, enter `userCode`, then poll `GET /v1/codex/login/<loginId>` until `status` is `complete`. `GET /v1/codex/session` reports whether a subscription is connected.
 
 Submit a message to the durable agent conversation `demo`:
 

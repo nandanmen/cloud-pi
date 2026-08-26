@@ -15,7 +15,7 @@ cp apps/api/.dev.vars.example apps/api/.dev.vars
 pnpm dev
 ```
 
-Set the same API bearer token in `apps/api/.dev.vars` and in the frontend connection screen. The API runs on `http://localhost:8787`; the frontend runs on `http://localhost:5174` and reaches the API through a Cloudflare service binding.
+Set the same API bearer token in `apps/api/.dev.vars` and in the frontend connection screen. Then sign in with ChatGPT in the UI to attach your Codex subscription. The API runs on `http://localhost:8787`; the frontend runs on `http://localhost:5174` and reaches the API through a Cloudflare service binding.
 
 Useful root commands:
 

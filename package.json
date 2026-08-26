@@ -12,6 +12,7 @@
     "deploy": "pnpm run deploy:api && pnpm run deploy:frontend",
     "deploy:api": "pnpm --filter @cloud-pi/api run deploy",
     "deploy:frontend": "pnpm --filter @cloud-pi/frontend run deploy",
+    "test": "pnpm --filter @cloud-pi/api test",
     "typecheck": "pnpm --filter './apps/*' run typecheck",
     "cf-typegen": "pnpm --filter './apps/*' run cf-typegen"
   },
