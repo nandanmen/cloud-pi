@@ -3,7 +3,7 @@ import { flue, flueWorkerConfig } from '@flue/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [flue({ providers: ['cloudflare'] }), cloudflare({ config: flueWorkerConfig() })],
+  plugins: [flue({ providers: [] }), cloudflare({ config: flueWorkerConfig() })],
   server: {
     port: 8787,
     strictPort: true,

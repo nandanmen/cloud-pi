@@ -1,5 +1,7 @@
 const AGENT_PROXY_PREFIX = "/api/agents/cloud-pi";
 const AGENT_API_PREFIX = "/v1/agents/cloud-pi";
+const CODEX_PROXY_PREFIX = "/api/codex";
+const CODEX_API_PREFIX = "/v1/codex";
 // Service bindings route by binding, not hostname; localhost also passes Vite's
 // development host validation when both Workers run locally.
 const API_ORIGIN = "http://localhost";
@@ -54,14 +56,37 @@ export async function getApiHealth(api: Fetcher) {
 }
 
 export async function proxyAgentRequest(request: Request, api: Fetcher) {
+  return proxyApiRequest(request, api, {
+    fromPrefix: AGENT_PROXY_PREFIX,
+    toPrefix: AGENT_API_PREFIX,
+    rewriteAdmission: true,
+  });
+}
+
+export async function proxyCodexRequest(request: Request, api: Fetcher) {
+  return proxyApiRequest(request, api, {
+    fromPrefix: CODEX_PROXY_PREFIX,
+    toPrefix: CODEX_API_PREFIX,
+  });
+}
+
+async function proxyApiRequest(
+  request: Request,
+  api: Fetcher,
+  options: {
+    fromPrefix: string;
+    toPrefix: string;
+    rewriteAdmission?: boolean;
+  },
+) {
   const incomingUrl = new URL(request.url);
 
-  if (!incomingUrl.pathname.startsWith(AGENT_PROXY_PREFIX)) {
+  if (!incomingUrl.pathname.startsWith(options.fromPrefix)) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
 
-  const suffix = incomingUrl.pathname.slice(AGENT_PROXY_PREFIX.length);
-  const upstreamUrl = new URL(`${AGENT_API_PREFIX}${suffix}`, API_ORIGIN);
+  const suffix = incomingUrl.pathname.slice(options.fromPrefix.length);
+  const upstreamUrl = new URL(`${options.toPrefix}${suffix}`, API_ORIGIN);
   upstreamUrl.search = incomingUrl.search;
 
   try {
@@ -80,6 +105,7 @@ export async function proxyAgentRequest(request: Request, api: Fetcher) {
     // Flue derives this URL from the service-binding request. Rewrite it so
     // browser stream reads continue through the same-origin frontend proxy.
     if (
+      options.rewriteAdmission &&
       upstreamResponse.status === 202 &&
       upstreamResponse.headers.get("content-type")?.includes("application/json")
     ) {

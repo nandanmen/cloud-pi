@@ -2,11 +2,11 @@
 
 import { bash, useModel, useSandbox } from '@flue/runtime';
 import { Bash, InMemoryFs } from 'just-bash';
+import { CODEX_MODEL } from '../codex/model';
 
 /** A durable, Pi-powered coding agent with a Worker-native virtual workspace. */
 export function CloudPi() {
-  // Flue's Cloudflare provider uses Workers AI through AI Gateway by default.
-  useModel('cloudflare/@cf/moonshotai/kimi-k2.6');
+  useModel(CODEX_MODEL);
   useSandbox(bash(() => new Bash({ fs: new InMemoryFs() })));
   return [
     'You are Cloud Pi, a capable coding agent.',
