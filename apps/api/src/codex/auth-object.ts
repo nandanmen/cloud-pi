@@ -1,4 +1,4 @@
-import { DurableObject } from 'cloudflare:workers';
+import type { GeneratedDurableObjectClass } from '@flue/runtime/cloudflare';
 import { wrapCodexFetch } from './fetch';
 import {
   DEVICE_CODE_TIMEOUT_SECONDS,
@@ -35,19 +35,34 @@ type PendingLogin = DeviceAuthStart & {
   expiresAt: number;
 };
 
-const CREDENTIAL_KEY = 'credential';
-const LOGIN_KEY = 'login';
-const codexFetch = wrapCodexFetch();
+const CREDENTIAL_KEY = 'codex:credential';
+const LOGIN_KEY = 'codex:login';
 
-export class CodexAuth extends DurableObject {
+export type CodexAuthStorage = {
+  get<T = unknown>(key: string): Promise<T | undefined>;
+  put(key: string, value: unknown): Promise<void>;
+  delete(key: string): Promise<unknown>;
+};
+
+/**
+ * ChatGPT device-code tokens are stored on a reserved FlueCloudPiAgent
+ * instance. A new Durable Object class would need a wrangler migration, and
+ * Workers Builds preview uploads reject pending DO lifecycle changes.
+ */
+export class CodexAuthStore {
+  constructor(
+    private readonly storage: CodexAuthStorage,
+    private readonly fetchImpl: typeof fetch = wrapCodexFetch(),
+  ) {}
+
   async startLogin(): Promise<CodexLoginStart> {
-    const device = await startDeviceAuth(undefined, codexFetch);
+    const device = await startDeviceAuth(undefined, this.fetchImpl);
     const login: PendingLogin = {
       loginId: crypto.randomUUID(),
       expiresAt: Date.now() + DEVICE_CODE_TIMEOUT_SECONDS * 1000,
       ...device,
     };
-    await this.ctx.storage.put(LOGIN_KEY, login);
+    await this.storage.put(LOGIN_KEY, login);
     return {
       loginId: login.loginId,
       userCode: login.userCode,
@@ -58,16 +73,16 @@ export class CodexAuth extends DurableObject {
   }
 
   async pollLogin(loginId: string): Promise<CodexLoginPoll> {
-    const login = await this.ctx.storage.get<PendingLogin>(LOGIN_KEY);
+    const login = await this.storage.get<PendingLogin>(LOGIN_KEY);
     if (!login || login.loginId !== loginId) {
       return { status: 'expired' };
     }
     if (login.expiresAt <= Date.now()) {
-      await this.ctx.storage.delete(LOGIN_KEY);
+      await this.storage.delete(LOGIN_KEY);
       return { status: 'expired' };
     }
 
-    const poll = await pollDeviceAuth(login, undefined, codexFetch);
+    const poll = await pollDeviceAuth(login, undefined, this.fetchImpl);
     switch (poll.status) {
       case 'pending':
         return { status: 'pending', intervalSeconds: login.intervalSeconds };
@@ -77,17 +92,17 @@ export class CodexAuth extends DurableObject {
           intervalSeconds: Math.max(login.intervalSeconds, 1) * 2,
         };
       case 'failed':
-        await this.ctx.storage.delete(LOGIN_KEY);
+        await this.storage.delete(LOGIN_KEY);
         return { status: 'error', message: poll.message };
       case 'complete': {
         const credential = await exchangeDeviceAuthorization(
           poll.authorizationCode,
           poll.codeVerifier,
           undefined,
-          codexFetch,
+          this.fetchImpl,
         );
-        await this.ctx.storage.put(CREDENTIAL_KEY, credential);
-        await this.ctx.storage.delete(LOGIN_KEY);
+        await this.storage.put(CREDENTIAL_KEY, credential);
+        await this.storage.delete(LOGIN_KEY);
         return { status: 'complete' };
       }
       default: {
@@ -98,7 +113,7 @@ export class CodexAuth extends DurableObject {
   }
 
   async status(): Promise<CodexSessionStatus> {
-    const credential = await this.ctx.storage.get<CodexCredential>(CREDENTIAL_KEY);
+    const credential = await this.storage.get<CodexCredential>(CREDENTIAL_KEY);
     if (!credential) return { connected: false };
     return {
       connected: true,
@@ -108,22 +123,50 @@ export class CodexAuth extends DurableObject {
   }
 
   async logout(): Promise<void> {
-    await this.ctx.storage.delete(CREDENTIAL_KEY);
-    await this.ctx.storage.delete(LOGIN_KEY);
+    await this.storage.delete(CREDENTIAL_KEY);
+    await this.storage.delete(LOGIN_KEY);
   }
 
   async getAccessToken(): Promise<string | null> {
-    const credential = await this.ctx.storage.get<CodexCredential>(CREDENTIAL_KEY);
+    const credential = await this.storage.get<CodexCredential>(CREDENTIAL_KEY);
     if (!credential) return null;
     if (!credentialNeedsRefresh(credential)) return credential.access;
 
     try {
-      const refreshed = await refreshCodexCredential(credential.refresh, undefined, codexFetch);
-      await this.ctx.storage.put(CREDENTIAL_KEY, refreshed);
+      const refreshed = await refreshCodexCredential(credential.refresh, undefined, this.fetchImpl);
+      await this.storage.put(CREDENTIAL_KEY, refreshed);
       return refreshed.access;
     } catch (error) {
-      await this.ctx.storage.delete(CREDENTIAL_KEY);
+      await this.storage.delete(CREDENTIAL_KEY);
       throw error;
     }
   }
+}
+
+export function withCodexAuth(Base: GeneratedDurableObjectClass) {
+  return class extends Base {
+    #store() {
+      return new CodexAuthStore(this.ctx.storage as CodexAuthStorage);
+    }
+
+    startLogin() {
+      return this.#store().startLogin();
+    }
+
+    pollLogin(loginId: string) {
+      return this.#store().pollLogin(loginId);
+    }
+
+    status() {
+      return this.#store().status();
+    }
+
+    logout() {
+      return this.#store().logout();
+    }
+
+    getAccessToken() {
+      return this.#store().getAccessToken();
+    }
+  };
 }

@@ -3,13 +3,7 @@
   "name": "cloud-pi",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
-  "durable_objects": {
-    "bindings": [{ "name": "CODEX_AUTH", "class_name": "CodexAuth" }]
-  },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["FlueCloudPiAgent"] },
-    { "tag": "v2", "new_sqlite_classes": ["CodexAuth"] }
-  ],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FlueCloudPiAgent"] }],
   "observability": {
     "enabled": false,
     "head_sampling_rate": 1,

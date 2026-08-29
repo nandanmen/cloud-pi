@@ -1,7 +1,9 @@
 'use agent';
 
 import { bash, useModel, useSandbox } from '@flue/runtime';
+import { extend } from '@flue/runtime/cloudflare';
 import { Bash, InMemoryFs } from 'just-bash';
+import { withCodexAuth } from '../codex/auth-object';
 import { CODEX_MODEL } from '../codex/model';
 
 /** A durable, Pi-powered coding agent with a Worker-native virtual workspace. */
@@ -16,3 +18,7 @@ export function CloudPi() {
     'The workspace is reset for each agent run, so communicate important results in your reply.',
   ].join(' ');
 }
+
+export const cloudflare = extend({
+  base: (Base) => withCodexAuth(Base),
+});

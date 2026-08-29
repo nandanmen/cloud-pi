@@ -29,7 +29,7 @@ pnpm --dir apps/api exec wrangler secret put API_AUTH_TOKEN
 pnpm deploy
 ```
 
-The agent uses `openai-codex/gpt-5.5` through your ChatGPT Codex subscription. Sign in from the Cloud Pi UI (or call `POST /v1/codex/login`) using OpenAI's device-code flow. Access and refresh tokens stay in the `CodexAuth` Durable Object; they are refreshed under that object's lock and never returned to the browser.
+The agent uses `openai-codex/gpt-5.5` through your ChatGPT Codex subscription. Sign in from the Cloud Pi UI (or call `POST /v1/codex/login`) using OpenAI's device-code flow. Access and refresh tokens stay on a reserved `FlueCloudPiAgent` Durable Object instance (not a user conversation); they are refreshed under that object's lock and never returned to the browser. A separate Durable Object class is avoided so Cloudflare Workers Builds can upload PR preview versions — new DO migrations can only be applied with `wrangler deploy`, not version uploads.
 
 Device-code login must be enabled in ChatGPT security settings (or workspace permissions). OpenAI API keys are not used for model calls.
 
