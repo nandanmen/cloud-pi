@@ -1,3 +1,5 @@
+import { CodexOAuthError, formatChatGptHtmlError, isHtmlChallengeResponse } from './html-error';
+
 const CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
 const AUTH_BASE_URL = 'https://auth.openai.com';
 const TOKEN_URL = `${AUTH_BASE_URL}/oauth/token`;
@@ -38,12 +40,7 @@ type JwtPayload = {
   };
 };
 
-export class CodexOAuthError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'CodexOAuthError';
-  }
-}
+export { CodexOAuthError } from './html-error';
 
 export async function startDeviceAuth(
   signal?: AbortSignal,
@@ -55,6 +52,7 @@ export async function startDeviceAuth(
     body: JSON.stringify({ client_id: CLIENT_ID }),
     signal,
   });
+  await throwIfHtmlChallenge(response, DEVICE_USER_CODE_URL);
 
   if (!response.ok) {
     if (response.status === 404) {
@@ -108,6 +106,13 @@ export async function pollDeviceAuth(
     }),
     signal,
   });
+  if (isHtmlChallengeResponse(response)) {
+    const body = await response.text().catch(() => '');
+    return {
+      status: 'failed',
+      message: formatChatGptHtmlError(response, body, DEVICE_TOKEN_URL),
+    };
+  }
 
   if (response.ok) {
     const json: unknown = await response.json();
@@ -226,10 +231,17 @@ function readOAuthErrorCode(body: string): string | undefined {
   }
 }
 
+async function throwIfHtmlChallenge(response: Response, url: string): Promise<void> {
+  if (!isHtmlChallengeResponse(response)) return;
+  const body = await response.text().catch(() => '');
+  throw new CodexOAuthError(formatChatGptHtmlError(response, body, url));
+}
+
 async function readTokenResponse(
   response: Response,
   operation: TokenOperation,
 ): Promise<CodexCredential> {
+  await throwIfHtmlChallenge(response, TOKEN_URL);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
     throw new CodexOAuthError(

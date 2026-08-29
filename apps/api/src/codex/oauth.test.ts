@@ -65,6 +65,18 @@ test('pollDeviceAuth maps pending, slow-down, and complete states', async () => 
     authorizationCode: 'auth-code',
     codeVerifier: 'verifier',
   });
+
+  const html = await pollDeviceAuth(device, undefined, async () =>
+    new Response('<!DOCTYPE html><html>Just a moment</html>', {
+      status: 403,
+      headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' },
+    }),
+  );
+  assert.equal(html.status, 'failed');
+  if (html.status === 'failed') {
+    assert.match(html.message, /HTML \(403\)/);
+    assert.match(html.message, /backend-api\/codex\/responses/);
+  }
 });
 
 test('token exchange and refresh persist the ChatGPT account id', async () => {

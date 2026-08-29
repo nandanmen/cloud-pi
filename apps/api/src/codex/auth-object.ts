@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { wrapCodexFetch } from './fetch';
 import {
   DEVICE_CODE_TIMEOUT_SECONDS,
   DEVICE_VERIFICATION_URI,
@@ -36,10 +37,11 @@ type PendingLogin = DeviceAuthStart & {
 
 const CREDENTIAL_KEY = 'credential';
 const LOGIN_KEY = 'login';
+const codexFetch = wrapCodexFetch();
 
 export class CodexAuth extends DurableObject {
   async startLogin(): Promise<CodexLoginStart> {
-    const device = await startDeviceAuth();
+    const device = await startDeviceAuth(undefined, codexFetch);
     const login: PendingLogin = {
       loginId: crypto.randomUUID(),
       expiresAt: Date.now() + DEVICE_CODE_TIMEOUT_SECONDS * 1000,
@@ -65,7 +67,7 @@ export class CodexAuth extends DurableObject {
       return { status: 'expired' };
     }
 
-    const poll = await pollDeviceAuth(login);
+    const poll = await pollDeviceAuth(login, undefined, codexFetch);
     switch (poll.status) {
       case 'pending':
         return { status: 'pending', intervalSeconds: login.intervalSeconds };
@@ -81,6 +83,8 @@ export class CodexAuth extends DurableObject {
         const credential = await exchangeDeviceAuthorization(
           poll.authorizationCode,
           poll.codeVerifier,
+          undefined,
+          codexFetch,
         );
         await this.ctx.storage.put(CREDENTIAL_KEY, credential);
         await this.ctx.storage.delete(LOGIN_KEY);
@@ -114,7 +118,7 @@ export class CodexAuth extends DurableObject {
     if (!credentialNeedsRefresh(credential)) return credential.access;
 
     try {
-      const refreshed = await refreshCodexCredential(credential.refresh);
+      const refreshed = await refreshCodexCredential(credential.refresh, undefined, codexFetch);
       await this.ctx.storage.put(CREDENTIAL_KEY, refreshed);
       return refreshed.access;
     } catch (error) {

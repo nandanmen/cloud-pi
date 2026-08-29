@@ -63,3 +63,13 @@ curl 'http://localhost:8787/v1/agents/cloud-pi/demo?view=history' \
 ```
 
 Reuse the same conversation ID to preserve the agent’s conversation. The workspace files do not persist between runs. The `GET /health` endpoint is intentionally public.
+
+## ChatGPT HTML errors
+
+Model calls go to Pi’s Codex endpoint (`https://chatgpt.com/backend-api/codex/responses`) with `originator: pi` over SSE. If ChatGPT returns an HTML page instead of an event stream, it is almost never an expired token:
+
+- The legacy `https://chatgpt.com/backend-api/responses` path is currently a Cloudflare challenge page.
+- Pi’s default `transport: auto` opens a WebSocket first; Workers and many servers get HTML on that upgrade.
+- In Workers, Pi’s adapter would send `User-Agent: pi (browser)`, which the CDN often blocks. Cloud Pi rewrites that to Pi’s CLI User-Agent and fails with an explicit HTML-challenge error instead of feeding markup into the agent.
+
+Device-code login still uses `auth.openai.com` (the same client id as Pi/Codex CLI). Enable it in ChatGPT security settings before signing in.

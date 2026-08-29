@@ -10,7 +10,7 @@
     "deploy": "vite build && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "cf-typegen": "wrangler types",
-    "test": "tsx --test src/codex/oauth.test.ts src/codex/catalog.test.ts"
+    "test": "tsx --test src/codex/*.test.ts"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "^0.83.0",

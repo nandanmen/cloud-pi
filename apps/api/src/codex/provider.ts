@@ -1,16 +1,18 @@
 import { createProvider } from '@earendil-works/pi-ai';
-import { openAICodexResponsesApi } from '@earendil-works/pi-ai/api/openai-codex-responses.lazy';
-import { OPENAI_CODEX_MODELS } from '@earendil-works/pi-ai/providers/openai-codex.models';
+import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
 import { setProvider } from '@flue/runtime';
-import { modelsFromCatalog } from './catalog';
+import { CODEX_BACKEND_BASE_URL, codexResponsesApi } from './api';
 import { getCodexAuthStub } from './stub';
 
 export function registerCodexProvider(): void {
+  const builtin = openaiCodexProvider();
   setProvider(
     createProvider({
       id: 'openai-codex',
-      name: 'OpenAI Codex',
-      baseUrl: 'https://chatgpt.com/backend-api',
+      name: builtin.name,
+      // Pi’s adapter turns this into https://chatgpt.com/backend-api/codex/responses.
+      // The legacy /backend-api/responses alias currently returns Cloudflare HTML.
+      baseUrl: CODEX_BACKEND_BASE_URL,
       auth: {
         apiKey: {
           name: 'OpenAI Codex (ChatGPT Plus/Pro)',
@@ -25,8 +27,8 @@ export function registerCodexProvider(): void {
           },
         },
       },
-      models: modelsFromCatalog(OPENAI_CODEX_MODELS),
-      api: openAICodexResponsesApi(),
+      models: [...builtin.getModels()],
+      api: codexResponsesApi(),
     }),
   );
 }
